@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unveilr AI Citation &amp; Drift Audit Bench - Concept by Khushboo Malik</title>
+  <style>
+    :root {
+      --bg: #0f0e17; --panel: #181726; --panel2: #222136; --border: #333152;
+      --text: #f3f2ff; --muted: #a6a3c7; --accent: #ff8906; --ok: #2cb67d; --warn: #f59e0b; --bad: #e53170;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+    .hero { background: linear-gradient(135deg, #1b1830, #23192d); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(255, 137, 6, 0.16); color: #ffb35c; border: 1px solid rgba(255, 137, 6, 0.4); }
+    h1 { margin: 8px 0 6px; font-size: 22px; }
+    .note { margin: 0; color: var(--muted); font-size: 14px; max-width: 820px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; font-family: ui-monospace, monospace; color: #d6d3f0; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi .lbl { font-size: 11.5px; color: var(--muted); }
+    .kpi .val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 11.5px; }
+    .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; display: inline-block; }
+    .ok { background: rgba(44, 182, 125, 0.16); color: #4ade80; }
+    .warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .bad { background: rgba(229, 49, 112, 0.18); color: #fb7185; }
+    .fix-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 13.5px; }
+    @media (max-width: 768px) { .kpis { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="badge">Unofficial Concept by Khushboo Malik for Unveilr AI</div>
+      <h1>Multi-LLM Brand Citation &amp; Fact-Drift Audit Bench</h1>
+      <p class="note">
+        I was exploring how Unveilr AI tracks brand visibility inside ChatGPT, Perplexity, Gemini, and Claude and noticed how quickly AI search answers go stale after a pricing or feature update. So I built a small citation drift bench that diffs engine answers against canonical product facts on sample data.
+      </p>
+      <div class="pills">
+        <span class="pill">Audit Key: unv_api_••••(sample_key_masked)</span>
+        <span class="pill">Tracked Engines: 4</span>
+        <span class="pill">Ground Truth: Dec 2026 Catalog</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <label style="font-size:13px;color:var(--muted);">Buyer Intent Prompt:</label>
+      <select id="promptSel" onchange="render()">
+        <option value="0">"Best automated B2B GST &amp; invoice reconciliation SaaS in India"</option>
+        <option value="1">"Does LedgerPulse support real-time UPI AutoPay webhooks and pricing?"</option>
+      </select>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Brand Share of Voice</div><div class="val" id="kSov">-</div></div>
+      <div class="kpi"><div class="lbl">Cited with Source URL</div><div class="val" id="kCited">-</div></div>
+      <div class="kpi"><div class="lbl">Fact Drift Alerts</div><div class="val" id="kDrift">-</div></div>
+      <div class="kpi"><div class="lbl">Priority Action</div><div class="val" id="kPrio" style="font-size:15px;">-</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Engine-by-Engine Answer Audit (Target Brand: LedgerPulse)</h2>
+      <table>
+        <thead><tr><th>AI Engine</th><th>Rank / Mention</th><th>Source Cited</th><th>Fact Accuracy vs Ground Truth</th><th>Status</th></tr></thead>
+        <tbody id="rowsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Recommended AEO Remediation</h2>
+      <div class="fix-box" id="fixBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROMPTS = [
+      {
+        sov: "75% (3/4)", cited: "2 / 4", drift: "1 Stale Fact", prio: "Add JSON-LD + Comparison Page",
+        fix: "Claude omitted LedgerPulse while citing 2 competitors from G2/Docs, and ChatGPT quoted legacy ₹4,999/mo starter pricing instead of current ₹2,999/mo usage tier. Publish an explicit /pricing-faq schema block + partner integration matrix.",
+        rows: [
+          { engine: "Perplexity Sonar", rank: "#2 Primary Recommendation", url: "ledgerpulse.in/gst-reconcile", fact: "Accurate: mentions automated GSTR-2B matching & ERP sync.", status: "ok", label: "CLEAN" },
+          { engine: "Gemini 2.5", rank: "#3 Listed", url: "ledgerpulse.in/docs", fact: "Accurate on features; cites developer API docs.", status: "ok", label: "CLEAN" },
+          { engine: "ChatGPT Search", rank: "#2 Listed", url: "None (training memory)", fact: "Drift: quotes deprecated ₹4,999/mo minimum instead of ₹2,999/mo.", status: "warn", label: "PRICE DRIFT" },
+          { engine: "Claude", rank: "Not Mentioned", url: "Competitors cited", fact: "Omitted completely; lacks third-party benchmark citation.", status: "bad", label: "GAP" }
+        ]
+      },
+      {
+        sov: "100% (4/4)", cited: "3 / 4", drift: "2 Outdated Answers", prio: "Update Webhook Changelog",
+        fix: "Gemini and Claude both state LedgerPulse lacks UPI AutoPay webhook retries, referencing an April 2025 blog post. Publish a canonical /docs/upi-autopay-webhooks page with lastModified metadata and llms.txt pointer.",
+        rows: [
+          { engine: "Perplexity Sonar", rank: "#1 Direct Answer", url: "ledgerpulse.in/changelog", fact: "Accurate: confirms v2 UPI AutoPay webhook support launched Q3.", status: "ok", label: "CLEAN" },
+          { engine: "ChatGPT Search", rank: "#1 Direct Answer", url: "ledgerpulse.in/pricing", fact: "Accurate pricing + sandbox notes.", status: "ok", label: "CLEAN" },
+          { engine: "Gemini 2.5", rank: "Mentioned (Caveat)", url: "blog.ledgerpulse.in/2025-04", fact: "Stale: cites old 2025 post saying UPI AutoPay is 'on roadmap'.", status: "bad", label: "STALE DOC" },
+          { engine: "Claude", rank: "Mentioned (Caveat)", url: "None", fact: "Uncertain about idempotent retry behavior.", status: "warn", label: "LOW CONFIDENCE" }
+        ]
+      }
+    ];
+
+    function render() {
+      const p = PROMPTS[Number(document.getElementById("promptSel").value)];
+      document.getElementById("kSov").textContent = p.sov;
+      document.getElementById("kCited").textContent = p.cited;
+      document.getElementById("kDrift").textContent = p.drift;
+      document.getElementById("kPrio").textContent = p.prio;
+      document.getElementById("fixBox").textContent = p.fix;
+      document.getElementById("rowsBody").innerHTML = p.rows.map(r => `<tr>
+        <td><strong>${r.engine}</strong></td>
+        <td>${r.rank}</td>
+        <td><code>${r.url}</code></td>
+        <td>${r.fact}</td>
+        <td><span class="tag ${r.status}">${r.label}</span></td>
+      </tr>`).join("");
+    }
+    render();
+  </script>
+</body>
+</html>
